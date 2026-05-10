@@ -1,0 +1,244 @@
+{
+  "info": {
+    "name": "MoveKart V1 API",
+    "description": "Complete test collection for MoveKart — Auth, Booking, Vehicle, Payment",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "base_url", "value": "http://localhost:8080" },
+    { "key": "token",    "value": "" },
+    { "key": "bookingId","value": "" },
+    { "key": "vehicleId","value": "" }
+  ],
+  "item": [
+    {
+      "name": "AUTH",
+      "item": [
+        {
+          "name": "1. Register customer",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/auth/register",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Ravi Kumar\",\n  \"phone\": \"9876543210\",\n  \"email\": \"ravi@example.com\",\n  \"role\": \"CUSTOMER\",\n  \"preferredLang\": \"te\"\n}"
+            }
+          }
+        },
+        {
+          "name": "2. Register driver",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/auth/register",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Suresh Reddy\",\n  \"phone\": \"9123456789\",\n  \"role\": \"DRIVER\",\n  \"preferredLang\": \"te\"\n}"
+            }
+          }
+        },
+        {
+          "name": "3. Send OTP (existing user)",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/auth/send-otp",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"phone\": \"9876543210\"\n}"
+            }
+          }
+        },
+        {
+          "name": "4. Verify OTP → get JWT",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "exec": [
+                "const r = pm.response.json();",
+                "if (r.token) { pm.collectionVariables.set('token', r.token); }",
+                "pm.test('Got JWT token', () => pm.expect(r.token).to.be.a('string'));"
+              ]
+            }
+          }],
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/auth/verify-otp",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"phone\": \"9876543210\",\n  \"otp\": \"CHECK_SERVER_LOGS_FOR_OTP\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "VEHICLES",
+      "item": [
+        {
+          "name": "5. Register vehicle (driver)",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "exec": [
+                "const r = pm.response.json();",
+                "if (r.id) { pm.collectionVariables.set('vehicleId', r.id); }"
+              ]
+            }
+          }],
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/vehicles/register",
+            "header": [
+              { "key": "Content-Type",  "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"truckNumber\": \"AP16AB1234\",\n  \"vehicleType\": \"TATA_ACE\",\n  \"capacityTons\": 1.0,\n  \"currentCity\": \"Guntur\",\n  \"currentLat\": 16.3067,\n  \"currentLng\": 80.4365\n}"
+            }
+          }
+        },
+        {
+          "name": "6. Browse available trucks",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/vehicles/available?city=Guntur&type=TATA_ACE",
+              "query": [
+                { "key": "city", "value": "Guntur" },
+                { "key": "type", "value": "TATA_ACE" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "7. Update driver location",
+          "request": {
+            "method": "PUT",
+            "url": "{{base_url}}/api/vehicles/{{vehicleId}}/location",
+            "header": [
+              { "key": "Content-Type",  "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"lat\": 16.3100,\n  \"lng\": 80.4400,\n  \"city\": \"Guntur\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "BOOKINGS",
+      "item": [
+        {
+          "name": "8. Create booking + get matches",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "exec": [
+                "const r = pm.response.json();",
+                "console.log('Matches found:', r.length);"
+              ]
+            }
+          }],
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/bookings",
+            "header": [
+              { "key": "Content-Type",  "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"bookingType\": \"AGRI\",\n  \"vehicleTypeRequired\": \"TATA_ACE\",\n  \"pickupCity\": \"Guntur\",\n  \"pickupAddress\": \"Guntur Mirchi Yard, Guntur\",\n  \"pickupLat\": 16.3067,\n  \"pickupLng\": 80.4365,\n  \"dropCity\": \"Vijayawada\",\n  \"dropAddress\": \"Rythu Bazar, Vijayawada\",\n  \"dropLat\": 16.5062,\n  \"dropLng\": 80.6480,\n  \"weightTons\": 0.8,\n  \"cargoDescription\": \"Red mirchi — 80 bags\",\n  \"scheduledAt\": \"2024-12-25T08:00:00\"\n}"
+            }
+          }
+        },
+        {
+          "name": "9. Confirm driver",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "exec": [
+                "const r = pm.response.json();",
+                "if (r.id) { pm.collectionVariables.set('bookingId', r.id); }",
+                "console.log('Trip OTP:', r.tripStartOtp);"
+              ]
+            }
+          }],
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{base_url}}/api/bookings/1/confirm?vehicleId={{vehicleId}}",
+              "query": [{ "key": "vehicleId", "value": "{{vehicleId}}" }]
+            },
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }]
+          }
+        },
+        {
+          "name": "10. Start trip (driver uses OTP)",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{base_url}}/api/bookings/{{bookingId}}/start?otp=XXXX",
+              "query": [{ "key": "otp", "value": "XXXX" }]
+            },
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }]
+          }
+        },
+        {
+          "name": "11. Mark delivered",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/bookings/{{bookingId}}/deliver",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }]
+          }
+        },
+        {
+          "name": "12. My bookings",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/bookings/my",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }]
+          }
+        }
+      ]
+    },
+    {
+      "name": "PAYMENTS",
+      "item": [
+        {
+          "name": "13. Create Razorpay order",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{base_url}}/api/payments/order?bookingId={{bookingId}}",
+              "query": [{ "key": "bookingId", "value": "{{bookingId}}" }]
+            },
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }]
+          }
+        },
+        {
+          "name": "14. Check payment status",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/payments/status/{{bookingId}}",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }]
+          }
+        },
+        {
+          "name": "15. Release driver payout",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/payments/payout/{{bookingId}}",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }]
+          }
+        }
+      ]
+    }
+  ]
+}
